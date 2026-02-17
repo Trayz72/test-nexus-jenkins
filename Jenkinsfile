@@ -2,36 +2,23 @@ pipeline {
     agent any
 
     tools {
-       
         jdk 'Java 21'
         maven 'Maven 3.8.7'
     }
 
     stages {
-        stage('Build') {
+        stage('Increment Version') {
             steps {
-                
-                sh 'mvn clean package -DskipTests'
+                sh "mvn versions:set -DnewVersion=1.0.${env.BUILD_NUMBER}"
             }
         }
 
-        stage('Deploy to Nexus') {
+        stage('Build & Deploy') {
             steps {
-                
                 configFileProvider([configFile(fileId: 'nexus-settings', variable: 'MAVEN_SETTINGS')]) {
-                    
-                    sh 'mvn deploy -s $MAVEN_SETTINGS -DskipTests'
+                    sh 'mvn clean deploy -s $MAVEN_SETTINGS -DskipTests'
                 }
             }
-        }
-    }
-
-    post {
-        success {
-            echo "Artifact successfully deployed to Nexus!"
-        }
-        failure {
-            echo "Build failed. Check the Console Output for 401 (Auth) or 404 (Path) errors."
         }
     }
 }
